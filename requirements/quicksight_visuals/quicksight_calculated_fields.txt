@@ -1,0 +1,3 @@
+% of Total GPs : percentOfTotal(sum({gp_count}), [{reporting_month}])
+
+% of Total Payout : percentOfTotal(sum({total_payout}), [{reporting_month}])

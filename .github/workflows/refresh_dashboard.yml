@@ -1,0 +1,40 @@
+name: Refresh Retention Dashboard
+
+on:
+  schedule:
+    - cron: '30 2 * * *'   # Runs at 08:00 IST (02:30 UTC) every day
+  workflow_dispatch:         # Also allows manual trigger from GitHub UI
+
+jobs:
+  build-dashboard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install psycopg2-binary
+
+      - name: Generate dashboard HTML
+        env:
+          REDSHIFT_HOST:     ${{ secrets.REDSHIFT_HOST }}
+          REDSHIFT_PORT:     ${{ secrets.REDSHIFT_PORT }}
+          REDSHIFT_DATABASE: ${{ secrets.REDSHIFT_DATABASE }}
+          REDSHIFT_USER:     ${{ secrets.REDSHIFT_USER }}
+          REDSHIFT_PASSWORD: ${{ secrets.REDSHIFT_PASSWORD }}
+          OUTPUT_PATH:       docs/index.html
+        run: python scripts/generate_dashboard.py
+
+      - name: Commit and push updated dashboard
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          git diff --cached --quiet || git commit -m "chore: refresh dashboard $(date +'%Y-%m-%d')"
+          git push
